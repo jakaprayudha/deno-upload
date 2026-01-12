@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Deno File Upload</title>
+  <style>
+    body {
+      font-family: system-ui;
+      background: #f5f7fa;
+      padding: 40px;
+    }
+    .card {
+      background: white;
+      padding: 24px;
+      max-width: 420px;
+      margin: auto;
+      border-radius: 8px;
+      box-shadow: 0 10px 20px rgba(0,0,0,.1);
+    }
+    button {
+      margin-top: 12px;
+      width: 100%;
+      padding: 10px;
+      cursor: pointer;
+    }
+    .status {
+      margin-top: 16px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h2>📤 Upload File (Deno)</h2>
+
+  <input type="file" id="file" />
+  <button onclick="upload()">Upload</button>
+
+  <div class="status" id="status"></div>
+
+  <hr />
+
+  <input placeholder="Job ID" id="jobId" />
+  <button onclick="checkStatus()">Cek Status</button>
+</div>
+
+<script>
+let interval = null;
+
+async function upload() {
+  const file = document.getElementById("file").files[0];
+  if (!file) return alert("Pilih file dulu");
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch("/upload", {
+    method: "POST",
+    body: formData
+  });
+
+  const data = await res.json();
+  document.getElementById("jobId").value = data.jobId;
+  document.getElementById("status").innerText = "Status: queued";
+
+  // auto polling
+  interval = setInterval(() => poll(data.jobId), 1500);
+}
+
+async function poll(id) {
+  const res = await fetch(`/status/${id}`);
+  const data = await res.json();
+  document.getElementById("status").innerText = "Status: " + data.status;
+
+  if (data.status === "done") {
+    clearInterval(interval);
+  }
+}
+
+async function checkStatus() {
+  const id = document.getElementById("jobId").value;
+  if (!id) return;
+
+  const res = await fetch(`/status/${id}`);
+  const data = await res.json();
+  document.getElementById("status").innerText = "Status: " + data.status;
+}
+</script>
+
+</body>
+</html>
